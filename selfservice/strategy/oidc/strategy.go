@@ -411,18 +411,12 @@ func (s *Strategy) ValidateCallback(w http.ResponseWriter, r *http.Request) (flo
 	return f, state, &cntnr, nil
 }
 
-func registrationOrLoginFlowID(flow any) (uuid.UUID, bool) {
-	switch f := flow.(type) {
-	case *registration.Flow:
-		return f.ID, true
-	case *login.Flow:
-		return f.ID, true
-	default:
-		return uuid.Nil, false
+func (s *Strategy) alreadyAuthenticated(ctx context.Context, w http.ResponseWriter, r *http.Request, f flow.Flow) (bool, error) {
+	// API flows always continue through provider authentication.
+	if f.GetType() != flow.TypeBrowser {
+		return false, nil
 	}
-}
 
-func (s *Strategy) alreadyAuthenticated(ctx context.Context, w http.ResponseWriter, r *http.Request, f interface{}) (bool, error) {
 	if sess, _ := s.d.SessionManager().FetchFromRequest(ctx, r); sess != nil {
 		if _, ok := f.(*settings.Flow); ok {
 			// ignore this if it's a settings flow
@@ -432,16 +426,6 @@ func (s *Strategy) alreadyAuthenticated(ctx context.Context, w http.ResponseWrit
 				r, err := redir.SecureRedirectTo(r, returnTo, redirecter.SecureRedirectToOpts(ctx, s.d)...)
 				if err == nil {
 					returnTo = r
-				}
-			}
-			if flowID, ok := registrationOrLoginFlowID(f); ok {
-				if codes, hasCode, _ := s.d.SessionTokenExchangePersister().CodeForFlow(ctx, flowID); hasCode {
-					if err := s.d.SessionTokenExchangePersister().UpdateSessionOnExchanger(ctx, flowID, sess.ID); err != nil {
-						return false, err
-					}
-					q := returnTo.Query()
-					q.Set("code", codes.ReturnToCode)
-					returnTo.RawQuery = q.Encode()
 				}
 			}
 			http.Redirect(w, r, returnTo.String(), http.StatusSeeOther)

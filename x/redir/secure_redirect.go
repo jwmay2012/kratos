@@ -129,6 +129,11 @@ func SecureRedirectTo(r *http.Request, defaultReturnTo *url.URL, opts ...SecureR
 	if err != nil {
 		return nil, errors.WithStack(herodot.ErrBadRequest.WithWrap(err).WithReasonf("Unable to parse the return_to query parameter as an URL: %s", err))
 	}
+	// Only hierarchical URLs support host and path matching.
+	if returnTo.Opaque != "" {
+		return nil, errors.WithStack(herodot.ErrBadRequest.WithID(text.ErrIDRedirectURLNotAllowed).
+			WithReason("The return_to URL must use a hierarchical URL."))
+	}
 
 	returnTo.Host = cmp.Or(returnTo.Host, o.defaultReturnTo.Host)
 	returnTo.Scheme = cmp.Or(returnTo.Scheme, o.defaultReturnTo.Scheme)
