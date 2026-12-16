@@ -23,6 +23,8 @@ equivalent build inputs and trust-store handling.
 | Native nonce compatibility | Preserve the historical direct-ID-token nonce behavior | Direct verifier checks and the upstream login/registration matrix |
 | Microsoft native ID tokens | Verify directly submitted tokens against the configured tenant issuer | Signature, issuer, tenant, audience, expiry, and profile checks |
 | Generic native ID tokens | Use OIDC discovery to verify directly submitted tokens | Discovery errors, signature, issuer, audience, expiry, and profile checks |
+| OIDC callbacks | Keep the existing-session shortcut specific to browser flows | API login and registration continue to provider authentication |
+| Redirect validation | Require hierarchical return URLs for allowlist matching | Custom scheme acceptance and rejection cases |
 | Request log context | Retain trace/span context on existing flow logs | Hook-error logs with and without a request span |
 | Registration hook session | Keep the issued session in the post-registration template context | Existing HTTP/Jsonnet webhook matrix |
 | Hydra fixture readiness | Wait for both Docker port bindings before testing authentication | The complete OIDC strategy/settings test suites |
@@ -158,10 +160,9 @@ The database-free image gate is:
 sh test/fork.sh
 ```
 
-It fails if a required native-token regression disappears, verifies the native
-provider contracts, requires the recovery-retirement regressions, and runs the
-flow, settings, hook, and session packages. It does not
-claim to replace upstream's Docker-backed strategy or database matrix.
+It checks the native provider and callback contracts, requires the recovery
+regressions, and runs the flow, settings, hook, session, and redirect packages.
+The Docker-backed strategy and database suites run separately.
 
 The existing Docker-backed OIDC suite includes `TestSettingsVerifiedEmailOwnership`
 and `TestSettingsVerifiedEmailRecovery`. They use the shared Hydra fixture for

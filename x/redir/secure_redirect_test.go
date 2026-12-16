@@ -170,6 +170,20 @@ func TestSecureRedirectTo(t *testing.T) {
 		return res, string(body)
 	}
 
+	t.Run("case=custom scheme requires a hierarchical URL", func(t *testing.T) {
+		r := httptest.NewRequest(http.MethodGet, "/", nil)
+		base := urlx.ParseOrPanic("example://app/")
+		allowed := redir.SecureRedirectAllowURLs([]url.URL{*base})
+
+		target, err := redir.SecureRedirectTo(r, base, allowed, redir.SecureRedirectReturnTo("example:home"))
+		require.Error(t, err)
+		assert.Nil(t, target)
+
+		target, err = redir.SecureRedirectTo(r, base, allowed, redir.SecureRedirectReturnTo("example://app/home"))
+		require.NoError(t, err)
+		assert.Equal(t, "example://app/home", target.String())
+	})
+
 	t.Run("case=return to a relative path with anchor works", func(t *testing.T) {
 		returnTo, err := redir.SecureRedirectTo(
 			httptest.NewRequest("GET", "/?return_to=/foo/kratos%23abcd", nil),
